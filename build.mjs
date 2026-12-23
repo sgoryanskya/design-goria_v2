@@ -1,4 +1,4 @@
-// Builds the static site: English in the root, Russian in /ru.
+// Builds the static site. The site is in English; old Russian addresses in /ru lead to the English pages.
 // Run: node build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,10 +13,8 @@ const size = JSON.parse(fs.readFileSync(path.join(root, 'src/sizes.json'), 'utf8
 const page = (L, file, body, { title, desc, theme = 'light', active = '', cls = '', loader = false, only = false }) => {
   const t = p => p[L];
   const up = L ? '../' : '';
-  const lang = ['en', 'ru'][L];
-  const other = L ? '../' + file : 'ru/' + file;
+  const lang = only === 'ru' ? 'ru' : 'en';
   const link = (id) => id + '.html';
-  const langSwitch = only ? '' : `<a class="lang" href="${other}" lang="${['ru', 'en'][L]}" hreflang="${['ru', 'en'][L]}" aria-label="${['Русская версия', 'English version'][L]}">${['RU', 'EN'][L]}</a>`;
   const navLinks = C.nav.map(([id, n]) => `<a href="${link(id)}"${id === active ? ' aria-current="page"' : ''}>${t(n)}</a>`).join('');
   return `<!doctype html>
 <html lang="${lang}">
@@ -30,9 +28,8 @@ const page = (L, file, body, { title, desc, theme = 'light', active = '', cls = 
 <meta property="og:type" content="website">
 <meta property="og:image" content="${SITE}assets/img/p-tag.webp">
 <meta name="theme-color" content="${theme === 'dark' ? '#0B0A0A' : '#F4F0EA'}">
-${only ? '' : `<link rel="alternate" hreflang="${['ru', 'en'][L]}" href="${SITE}${L ? file : 'ru/' + file}">`}
 <link rel="icon" href="${up}assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="${up}assets/fonts/cormorant-garamond-${L ? 'cyrillic' : 'latin'}.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${up}assets/fonts/playfair-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}assets/css/site.css">
 <script>document.documentElement.classList.add('js');${loader ? `try{if(!sessionStorage.goria&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!location.hash)document.documentElement.classList.add('ld')}catch(e){}` : ''}</script>
 </head>
@@ -44,7 +41,7 @@ ${loader ? `<div class="loader" id="loader" aria-hidden="true"><div class="loade
   <nav class="hd__nav" aria-label="${['Main', 'Основное меню'][L]}">${navLinks}</nav>
   <button class="hd__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu"><i aria-hidden="true"></i><span data-open="${t(C.ui.menu)}" data-close="${t(C.ui.close)}">${t(C.ui.menu)}</span></button>
   <a class="hd__logo" href="index.html" aria-label="Goria"><svg class="gw" viewBox="-30 240 2041 666" aria-hidden="true"><use href="#gw"/></svg></a>
-  <div class="hd__end">${langSwitch}<a class="hd__cta" href="contacts.html#brief">${t(C.ui.cta)}</a></div>
+  <div class="hd__end"><a class="hd__cta" href="contacts.html#brief">${t(C.ui.cta)}</a></div>
 </header>
 <div class="menu" id="menu" hidden><nav aria-label="${t(C.ui.menu)}">${navLinks}</nav><p><a href="mailto:hello@goria.agency">hello@goria.agency</a><a href="contacts.html#brief">${t(C.ui.cta)}</a></p></div>
 <main id="main">
@@ -58,7 +55,7 @@ ${body}
     <div><h2>${t(C.ui.showroom)}</h2><p>${t(C.ui.address)}</p><p class="clock" data-label="${['Moscow', 'Москва'][L]}"></p></div>
   </div>
   <a class="ft__mark" href="#main" aria-label="${t(C.ui.top)}"><svg class="gw" viewBox="-30 240 2041 666" aria-hidden="true"><use href="#gw"/></svg></a>
-  <div class="ft__legal"><span>© 2026 GORIA</span><span>${t(C.ui.legal)}</span><a href="${L ? '../' : ''}project.html" lang="ru">${t(C.ui.aboutProject)}</a></div>
+  <div class="ft__legal"><span>© 2026 GORIA</span><span>${t(C.ui.legal)}</span><a href="project.html" hreflang="ru">${t(C.ui.aboutProject)}</a></div>
 </footer>
 <script src="${up}assets/js/site.js" defer></script>
 </body>
@@ -115,43 +112,38 @@ const make = L => {
 
   // ---------- home
   out['index.html'] = page(L, 'index.html', `
-<section class="hero" id="top" data-theme="dark"><div class="hero__pin">
-  <canvas class="silk" aria-hidden="true"></canvas>
-  <div class="hero__c">
-    <p class="hero__house">${t(C.ui.house)}</p>
-    <h1 class="hero__mark"><span class="sr">GORIA</span><svg class="gw" viewBox="-30 240 2041 666" aria-hidden="true"><use href="#gw"/></svg></h1>
-    <p class="hero__slogan">${h(t(C.ui.slogan))}</p>
-    <a class="btn btn--line" href="contacts.html#brief">${t(C.ui.cta)}</a>
-  </div>
-  <p class="hero__desc">${t(C.ui.descriptor)}</p>
-  <button class="filmcard" type="button" id="filmOpen"><img src="${up}assets/img/film-pearl-m.webp" alt="" width="800" height="450"><span>${t(C.ui.filmOpen)}</span></button>
+<section class="cover" id="top" data-theme="dark"><div class="cover__pin">
+  <canvas class="silk" data-tone="1" aria-hidden="true"></canvas>
+  <h1 class="cover__mark"><span class="sr">GORIA</span><svg class="gw" viewBox="-30 240 2041 666" aria-hidden="true"><use href="#gw"/></svg></h1>
+  <div class="cover__m">${img('cover-model', '(max-width:760px) 130vw, 1100px', { eager: 1 })}</div>
+  <div class="cover__a"><p class="cover__s">${t(C.ui.slogan).replace(/\*/g, '')}</p><p>${t(C.ui.descriptor)}</p><div class="cover__r"><a class="btn btn--line" href="contacts.html#brief">${t(C.ui.cta)}</a><button class="filmcard" type="button" data-film><video data-loop="loop" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><span>${t(C.ui.filmOpen)}</span></button></div></div>
+  <div class="cover__b">${[0, 2, 3].map(i => C.cases[i]).map(c => `<a href="case-${c.id}.html"><b>${c.name}</b><span>${t(c.line)}</span></a>`).join('')}<p>${t(C.home.onCover)}</p></div>
 </div></section>
-<dialog class="film" id="film" aria-label="${t(C.ui.filmOpen)}"><video src="${up}assets/video/goria-film.mp4" playsinline muted preload="none" poster="${up}assets/img/film-poster.webp"></video><button type="button" class="film__s" data-on="${t(C.ui.soundOn)}" data-off="${t(C.ui.soundOff)}">${t(C.ui.soundOn)}</button><button type="button" class="film__x">${t(C.ui.filmClose)}</button></dialog>
+<dialog class="film" id="film" aria-label="${t(C.ui.filmOpen)}"><video playsinline preload="none"></video><button type="button" class="film__x">${t(C.ui.close)}</button><button type="button" class="film__s" data-on="${t(C.ui.soundOn)}" data-off="${t(C.ui.soundOff)}">${t(C.ui.soundOff)}</button><i aria-hidden="true"></i></dialog>
 
-<section class="intro" data-theme="light" id="agency">
-  <p class="intro__t rv">${t(C.home.manifesto)}</p>
-  <div class="trio" data-p><figure>${img('p-hands', '34vw')}</figure><figure>${img('p-top', '45vw')}</figure><figure>${img('p-atelier', '34vw')}</figure></div>
-</section>
+<section class="letter" data-theme="light" id="agency" aria-labelledby="let-t"><figure>${img('f-mirror', '(max-width:760px) 100vw, 50vw')}</figure>
+  <div class="letter__t"><h2 class="h1" id="let-t">${h(t(C.home.letterH))}</h2><div class="cols">${C.home.letter.map((x, i) => `<p${i ? '' : ' class="cap"'}>${t(x)}</p>`).join('')}</div><p class="sign"><b>${t(C.founder.name)}</b><span>${t(C.founder.role)}</span></p></div></section>
 
-<section class="asym" data-theme="light">
-  <h2 class="h1 asym__h">${lines(t(C.home.big))}</h2>
-  <figure class="asym__big rv" data-p>${img('founder-desk', '(max-width:760px) 88vw, 46vw')}</figure>
-  <div class="asym__small rv"><figure>${img('table', '(max-width:760px) 60vw, 24vw')}</figure><p>${t(C.home.manifestoNote)}</p>${more('agency.html', t(C.nav[0][1]))}</div>
+<section class="intro" data-theme="light">
+  <h2 class="h1 intro__t">${lines(t(C.home.big))}</h2>
+  <div class="trio" data-p><figure>${img('p-hands', '34vw')}</figure><figure>${img('p-seated', '45vw')}</figure><figure>${img('p-atelier', '34vw')}</figure></div>
 </section>
 
 <section class="scenes" id="cases" aria-label="${t(C.nav[2][1])}">
-${C.cases.map(c => `  <article class="scene" data-theme="dark"><a href="case-${c.id}.html">${img(c.wide, '100vw')}<div class="scene__t"><p>${t(c.kind)}</p><h2>${c.name}</h2><p class="scene__l">${t(c.line)}</p><span class="more">${t(C.ui.readCase)}</span></div></a></article>`).join('\n')}
+${C.cases.map((c, i) => `  <article class="scene k${i + 1}" data-theme="${['dark', 'light', 'dark', 'light'][i]}"><a href="case-${c.id}.html"><figure>${img(c.cover, '(max-width:760px) 100vw, 50vw')}</figure><div class="scene__t"><p class="scene__f"><span>${t(c.kind)}</span><span>${t(c.season)}</span></p><h2>${c.name}</h2><p class="scene__l">${t(c.line)}</p><div class="cols"><p class="cap">${t(c.task)}</p></div><span class="more">${t(C.ui.readCase)}</span></div></a></article>`).join('\n')}
 </section>
 
-<section class="sk" id="season" data-theme="light" aria-labelledby="sk-t"><div class="sk__pin">
-  <h2 class="sk__h" id="sk-t">${h(t(C.home.sketchTitle))}</h2>
-  <ul>${C.figures.map(([k, n, l]) => `<li><b>${n}</b><span class="sk__d" style="--r:${(size[k][0] / size[k][1]).toFixed(3)}"><img src="${up}assets/img/${k}.webp" alt="" loading="lazy" width="${size[k][0]}" height="${size[k][1]}"><canvas data-pen="${k}" aria-hidden="true"></canvas></span><span class="sk__l">${t(l)}</span></li>`).join('')}</ul>
-</div></section>
+<section class="sk" id="season" data-theme="light" aria-labelledby="sk-t"><div class="sk__pin"><div class="sk__track" tabindex="0" role="group" aria-labelledby="sk-t">
+  <h2 class="h1 sk__h" id="sk-t">${h(t(C.home.sketchTitle))}</h2>
+  <ul>${C.figures.map(([k, n, l]) => `<li><span class="sk__d" style="--r:${(size[k][0] / size[k][1]).toFixed(3)}"><img src="${up}assets/img/${k}.webp" alt="" loading="lazy" width="${size[k][0]}" height="${size[k][1]}"><canvas data-pen="${k}" aria-hidden="true"></canvas></span><b>${n}</b><span class="sk__l">${t(l)}</span></li>`).join('')}</ul>
+</div></div></section>
+
+<section class="reel" data-theme="light"><button type="button" data-film data-p aria-label="${t(C.ui.filmOpen)}"><video data-loop="loop" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><span class="reel__p" aria-hidden="true"><i class="play"></i></span><span class="reel__t" aria-hidden="true"><b>${h(t(C.home.filmTitle))}</b><span>${t(C.home.filmLen)}</span></span></button></section>
 
 <section class="svc" id="services" data-theme="light" aria-labelledby="svc-t">
-  <div class="svc__h"><h2 class="h1" id="svc-t">${h(t(C.home.servicesTitle))}</h2><p>${t(C.home.servicesText)}</p></div>
-  <ul>${C.services.map(s => `<li><a href="services.html#${s.id}" data-img="${up}assets/img/${s.img}-m.webp"><h3>${t(s.name)}</h3><p>${t(s.short)}</p></a></li>`).join('')}</ul>
-  <div class="svc__peek" aria-hidden="true"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""></div>
+  <div class="svc__p" aria-hidden="true">${C.services.map((s, i) => img(s.img, '(max-width:760px) 86vw, 42vw', { alt: '' }).replace('<img ', `<img ${i ? '' : 'class="on" '}`)).join('')}</div>
+  <div class="svc__c"><h2 class="h1" id="svc-t">${h(t(C.home.servicesTitle))}</h2><p>${t(C.home.servicesText)}</p>
+  <ul>${C.services.map(s => `<li><a href="services.html#${s.id}"><h3>${t(s.name)}</h3><p>${t(s.short)}</p></a></li>`).join('')}</ul></div>
 </section>
 
 <section class="tiles" data-theme="dark" aria-label="${t(C.founder.name)}">
@@ -168,14 +160,15 @@ ${briefSection}`, { title: t(C.home.title), desc: t(C.home.desc), theme: 'dark',
   out['agency.html'] = page(L, 'agency.html', `${head(A)}
 <section class="wide" data-theme="dark" data-p>${img('p-atelier', '100vw', { eager: 1 })}</section>
 <section class="split" data-theme="light"><div class="rv"><h2 class="h1">${h(t(A.legendH))}</h2></div><p class="body rv">${t(A.legend)}</p><figure class="rv">${img('p-tag', '(max-width:760px) 100vw, 60vw')}</figure></section>
+<section class="duo" data-theme="light"><figure class="rv">${img('f-chair', '(max-width:760px) 88vw, 58vw')}</figure><figure class="rv">${img('p-top', '(max-width:760px) 62vw, 32vw')}</figure></section>
 <section class="vals" id="values" data-theme="dark"><h2 class="h1 rv">${h(t(A.valuesH))}</h2><dl>${A.values.map(([a, b]) => `<div class="rv"><dt>${t(a)}</dt><dd>${t(b)}</dd></div>`).join('')}</dl></section>
-<section class="team" data-theme="light"><figure class="rv">${img('p-founder', '(max-width:760px) 100vw, 40vw')}</figure><div><h2 class="h1 rv">${t(C.founder.name)}</h2><p class="body rv">${t(C.founder.bio)}</p><h3 class="team__h rv">${h(t(A.teamH)).replace(/<\/?em[^>]*>/g, '')}</h3><ul>${A.team.slice(1).map(([a, b]) => `<li class="rv"><b>${t(a)}</b><span>${t(b)}</span></li>`).join('')}</ul></div></section>
+<section class="team" data-theme="light"><figure class="rv">${img('f-wall', '(max-width:760px) 100vw, 40vw')}</figure><div><h2 class="h1 rv">${t(C.founder.name)}</h2><p class="body rv">${t(C.founder.bio)}</p><h3 class="team__h rv">${h(t(A.teamH)).replace(/<\/?em[^>]*>/g, '')}</h3><ul>${A.team.slice(1).map(([a, b]) => `<li class="rv"><b>${t(a)}</b><span>${t(b)}</span></li>`).join('')}</ul></div></section>
 ${briefSection}`, { title: t(A.title), desc: t(A.desc), active: 'agency' });
 
   // ---------- services
   const S = C.servicesPage;
   out['services.html'] = page(L, 'services.html', `${head(S)}
-<div class="srvs" data-theme="light">${C.services.map(s => `<section class="srv" id="${s.id}"><figure class="rv">${img(s.img, '(max-width:760px) 100vw, 42vw')}</figure><div class="srv__t rv"><h2 class="h1">${t(s.name)}</h2><dl><div><dt>${t(S.what)}</dt><dd>${t(s.what)}</dd></div><div><dt>${t(S.get)}</dt><dd>${t(s.get)}</dd></div><div><dt>${t(S.example)}</dt><dd>${s.case ? `<a class="more" href="case-${s.case}.html">${cs(s.case).name}</a><br>${t(cs(s.case).line)}` : t(s.note)}</dd></div></dl></div></section>`).join('')}</div>
+<div class="srvs" data-theme="light">${C.services.map(s => `<section class="srv" id="${s.id}"><figure class="rv">${img(s.img, '(max-width:760px) 100vw, 42vw')}</figure><div class="srv__t rv"><h2 class="h1">${t(s.name)}</h2><dl><div><dt>${t(S.what)}</dt><dd>${t(s.what)}</dd></div><div><dt>${t(S.get)}</dt><dd>${t(s.get)}</dd></div><div><dt>${t(S.example)}</dt><dd>${s.case ? `${t(cs(s.case).line)}<br><a class="more" style="margin-top:14px" href="case-${s.case}.html">${cs(s.case).name}</a>` : t(s.note)}</dd></div></dl></div></section>`).join('')}</div>
 ${briefSection}`, { title: t(S.title), desc: t(S.desc), active: 'services' });
 
   // ---------- cases
@@ -187,22 +180,22 @@ ${briefSection}`, { title: t(S.title), desc: t(S.desc), active: 'services' });
 ${briefSection}`, { title: t(P.title), desc: t(P.desc), active: 'cases' });
 
   C.cases.forEach((c, i) => {
-    const n = C.cases[(i + 1) % C.cases.length];
+    const n = C.cases[(i + 1) % C.cases.length], tone = ['dark', 'light', 'dark', 'light'][i];
     out[`case-${c.id}.html`] = page(L, `case-${c.id}.html`, `
-<section class="ch" data-theme="light"><div class="ch__t"><h1>${c.name}</h1><p class="lead">${t(c.line)}</p><dl><div><dt>${t(c.kind)}</dt><dd>${t(c.season)}</dd></div><div><dt>${t(C.nav[1][1])}</dt><dd>${c.tags.map(x => `<a href="services.html#${x}">${t(sv(x).name)}</a>`).join('')}</dd></div></dl></div><figure>${img(c.cover, '(max-width:760px) 100vw, 44vw', { eager: 1 })}</figure></section>
+<section class="ch k${i + 1}" data-theme="${tone}"><div class="ch__t"><h1>${c.name}</h1><p class="lead">${t(c.line)}</p><dl><div><dt>${t(c.kind)}</dt><dd>${t(c.season)}</dd></div><div><dt>${t(C.nav[1][1])}</dt><dd>${c.tags.map(x => `<a href="services.html#${x}">${t(sv(x).name)}</a>`).join('')}</dd></div></dl></div><figure>${img(c.cover, '(max-width:760px) 100vw, 44vw', { eager: 1 })}</figure></section>
 <section class="work" data-theme="light"><div><h2>${t(C.ui.task)}</h2><p class="body rv">${t(c.task)}</p></div><div><h2>${t(C.ui.solution)}</h2><ol>${c.steps.map(s => `<li class="rv">${t(s)}</li>`).join('')}</ol></div></section>
 <section class="wide" data-theme="dark" data-p>${img(c.wide, '100vw')}</section>
 <section class="mag" data-theme="dark" aria-labelledby="res"><div class="mag__b" data-p><article class="mag__l"><header><span>${t(c.kind)}</span><span>${t(c.season)}</span></header><h2 id="res">${t(C.ui.result)}</h2><blockquote><p>${['“', '«'][L]}${t(c.quote)}${['”', '»'][L]}</p><footer>${t(c.author)}</footer></blockquote><dl>${c.nums.map(([a, b]) => `<div><dt>${a}</dt><dd>${t(b)}</dd></div>`).join('')}</dl></article><figure class="mag__r">${img(c.page, '(max-width:760px) 100vw, 45vw')}</figure></div></section>
 <section class="gal" data-theme="light">${c.gallery.map((g, k) => `<figure class="rv">${img(g, '(max-width:760px) 88vw, 46vw')}<figcaption>${t(C.alts[g])}</figcaption></figure>`).join('')}</section>
 <a class="next" href="case-${n.id}.html" data-theme="dark">${img(n.wide, '100vw', { alt: '' })}<span>${t(C.ui.nextCase)}</span><b>${n.name}</b></a>`,
-      { title: `${c.name} · GORIA`, desc: t(c.line), active: 'cases' });
+      { title: `${c.name} · GORIA`, desc: t(c.line), active: 'cases', theme: tone });
   });
 
   // ---------- press room
   const R = C.press;
   const fmt = d => new Date(d + 'T12:00:00Z').toLocaleDateString(['en-GB', 'ru-RU'][L], { day: 'numeric', month: 'long', year: 'numeric' });
   out['press.html'] = page(L, 'press.html', `${head(R)}
-<section class="look" data-theme="light"><h2 class="h2">${t(R.lookH)}</h2><ul>${C.cases.map(c => `<li class="rv"><figure>${img(c.cover, '(max-width:760px) 46vw, 23vw')}</figure><h3>${c.name}</h3><p>${t(c.season)}</p><a class="more" href="#request" data-need="lookbook" data-brand="${c.id}" aria-label="${t(R.lookBtn)}: ${c.name}">${t(R.lookBtn)}</a><a class="more" href="#request" data-need="samples" data-brand="${c.id}" aria-label="${t(R.sampleBtn)}: ${c.name}">${t(R.sampleBtn)}</a></li>`).join('')}</ul></section>
+<section class="look" data-theme="light"><h2 class="h2">${t(R.lookH)}</h2><ul>${C.cases.map(c => `<li class="rv"><figure>${img(c.cover, '(max-width:760px) 46vw, 23vw')}</figure><h3>${c.name}</h3><p>${t(c.season)}</p><a class="more" href="#request" data-need="lookbook" data-brand="${c.id}" aria-label="${t(R.lookBtn)}: ${c.name}">${t(C.home.look)}</a><a class="more" href="#request" data-need="samples" data-brand="${c.id}" aria-label="${t(R.sampleBtn)}: ${c.name}">${t(C.home.samples)}</a></li>`).join('')}</ul></section>
 <section class="rel" data-theme="light"><h2 class="h2">${t(R.releasesH)}</h2><div>${R.releases.map(r => `<details><summary><time datetime="${r.date}">${fmt(r.date)}</time><span>${t(r.t)}</span></summary><div class="rel__b"><p>${t(r.b)}</p>${more(`case-${r.brand}.html`, cs(r.brand).name)}</div></details>`).join('')}</div></section>
 <section class="brief" data-theme="dark"><canvas class="silk" aria-hidden="true"></canvas><div class="brief__in"><div class="brief__txt rv"><h2 class="h1">${h(t(R.formH))}</h2><p><b>${t(R.manager)}</b>, ${t(R.managerH)}</p><p>${t(R.managerText)}</p><p><a class="more" href="mailto:press@goria.agency">press@goria.agency</a></p></div>${request}</div></section>`,
     { title: t(R.title), desc: t(R.desc), active: 'press' });
@@ -216,18 +209,13 @@ ${briefSection}`, { title: t(P.title), desc: t(P.desc), active: 'cases' });
   return out;
 };
 
-for (const L of [0, 1]) {
-  const dir = path.join(root, L ? 'ru' : '');
-  fs.mkdirSync(dir, { recursive: true });
-  for (const [f, html] of Object.entries(make(L))) fs.writeFileSync(path.join(dir, f), html);
-}
+for (const [f, html] of Object.entries(make(0))) fs.writeFileSync(path.join(root, f), html);
+for (const f of fs.readdirSync(path.join(root, 'ru'))) fs.writeFileSync(path.join(root, 'ru', f), `<!doctype html><html lang="en"><meta charset="utf-8"><title>GORIA</title><link rel="canonical" href="${SITE}${f}"><meta http-equiv="refresh" content="0; url=../${f}"><script>location.replace('../${f}' + location.hash)</script><a href="../${f}">GORIA</a></html>\n`);
 const mk = { h: s => s.replace(/\*(.+?)\*/g, '<em class="scr">$1</em>') };
-// The project page is in Russian only; its navigation leads to the Russian pages.
+// The project page is written in Russian for the examiner.
 fs.writeFileSync(path.join(root, 'project.html'),
-  page(1, 'project.html', projectBody(C, mk), { title: 'О проекте · GORIA', desc: 'Учебный кейс Софьи Горянской: задача, референсы, структура, сценарии и UI-кит.', cls: 'proj', only: true })
-    .replaceAll('../', '')
-    .replace(/href="((?:index|agency|services|cases|press|contacts)\.html)/g, 'href="ru/$1'));
+  page(0, 'project.html', projectBody(C, mk), { title: 'О проекте · GORIA', desc: 'Учебный кейс Софьи Горянской: задача, референсы, структура, сценарии и UI-кит.', cls: 'proj', only: 'ru' }));
 fs.writeFileSync(path.join(root, '404.html'),
-  page(0, '404.html', `<section class="ph ph--404" data-theme="light"><h1 class="h0">This page is <em class="scr">out of print</em></h1><p class="lead">Такой страницы нет.</p><p><a class="btn" href="index.html">GORIA</a></p></section>`, { title: '404 · GORIA', desc: '404', only: true })
+  page(0, '404.html', `<section class="ph ph--404" data-theme="light"><h1 class="h0">This page is <em class="scr">out of print</em></h1><p class="lead">The address may be old, or there may be a typo in it.</p><p><a class="btn" href="index.html">GORIA</a></p></section>`, { title: '404 · GORIA', desc: '404', only: true })
     .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/design-goria_v2/">').replace('href="#main"', 'href="/design-goria_v2/"'));
 console.log('built');

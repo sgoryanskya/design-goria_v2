@@ -64,6 +64,10 @@ export const home = {
     'У каждого бренда есть план на сезон. Цели записаны в договоре.'
   ],
   sketchTitle: ['The season, *drawn by hand*', 'Сезон, *нарисованный от руки*'],
+  filmTitle: ['Three seconds on the page, *three months of work*', 'Три секунды в кадре, *три месяца работы*'],
+  filmLen: ['Film, 19 seconds', 'Фильм, 19 секунд'],
+  look: ['Lookbook', 'Лукбук'],
+  samples: ['Samples', 'Образцы'],
   mediaTitle: ['Our clients are published in', 'Наши клиенты на страницах'],
   quote: [
     'I still read every email we send as if I were the editor receiving it.',
@@ -197,8 +201,8 @@ export const cases = [
     nums: [['38', ['publications', 'публикаций']], ['+65%', ['sales over the season', 'к продажам за сезон']], ['2.4M', ['readers reached', 'охват читателей']]],
     quote: ['We saw our bags in a magazine shoot for the first time. A month later buyers were writing to us.', 'Мы впервые увидели свои сумки в журнальной съемке. Через месяц нам писали байеры.'],
     author: ['Maria Orlova, founder of Versta', 'Мария Орлова, основательница Versta'],
-    page: 'p-seated', gallery: ['studio', 'table'] },
-  { id: 'kosa', name: 'Kosa', cover: 'vogue-kosa', wide: 'kosa-still', tags: ['media', 'celebrity', 'showroom'],
+    page: 'studio', gallery: ['table', 'founder-desk'] },
+  { id: 'kosa', name: 'Kosa', cover: 'vogue-kosa', wide: 'kosa-portrait', tags: ['media', 'celebrity', 'showroom'],
     kind: ['Handmade jewellery', 'Украшения ручной работы'], season: ['Spring 2026', 'Весна 2026'],
     line: ['Nineteen evenings, one pair of earrings.', 'Девятнадцать вечеров, одна пара серег.'],
     task: ['A workshop of three people makes forty pieces a month. It needed the attention of stylists without a promise of volume.',
@@ -211,7 +215,7 @@ export const cases = [
     nums: [['27', ['publications', 'публикаций']], ['19', ['appearances', 'выходов в свет']], ['5', ['months of orders ahead', 'месяцев заказов вперед']]],
     quote: ['We did not make more pieces. We started making the ones people asked for by name.', 'Мы не стали делать больше. Мы стали делать то, что спрашивают по имени.'],
     author: ['Ilya Kosarev, jeweller, Kosa', 'Илья Косарев, ювелир, Kosa'],
-    page: 'p-hands', gallery: ['film-pearl', 'film-polish'] },
+    page: 'p-hands', gallery: ['film-pearl', 'kosa-still'] },
   { id: 'dym', name: 'Dym', cover: 'vogue-dym', wide: 'p-martini', tags: ['launch', 'events'],
     kind: ['Niche fragrance', 'Нишевая парфюмерия'], season: ['Spring 2026', 'Весна 2026'],
     line: ['A dinner for 120 guests instead of a press release.', 'Ужин на 120 гостей вместо пресс-релиза.'],
@@ -225,7 +229,7 @@ export const cases = [
     nums: [['31', ['publications after one evening', 'публикация после одного вечера']], ['120', ['guests', 'гостей']], ['9', ['shops asked for the fragrance', 'магазинов запросили аромат']]],
     quote: ['By dessert nobody was asking what the brand was called.', 'К десерту никто уже не спрашивал, как называется бренд.'],
     author: ['Lev Dymov, perfumer, Dym', 'Лев Дымов, парфюмер, Dym'],
-    page: 'p-top', gallery: ['cover-silk', 'founder-desk'] },
+    page: 'dym-bottle', gallery: ['cover-silk', 'dym-glass'] },
   { id: 'sama', name: 'Sama', cover: 'vogue-sama', wide: 'p-jackets', tags: ['media', 'showroom', 'collaborations'],
     kind: ['A blogger’s clothing label', 'Бренд одежды блогера'], season: ['Autumn 2026', 'Осень 2026'],
     line: ['A blogger’s label that buyers now take seriously.', 'Бренд блогера, который байеры воспринимают всерьез.'],
@@ -311,12 +315,26 @@ export const form = {
 };
 
 Object.assign(home, {
+  letterH: ['A letter from *the founder*'],
+  letter: [
+    ['We take six brands a season, and I lead each one myself: to the magazine page, to the right guest, to the buyer’s table.'],
+    ['The agency carries my surname, Goryanskaya. Its root, gora, means mountain. It describes the work well: a brand climbs step by step, and one day everyone can see it.'],
+    ['Every brand gets a plan for the season, and the targets are written into the contract. When the season ends, we sit down together and count.']
+  ],
+  onCover: ['On the cover: jewellery by Kosa'],
   big: ['We take brands|to the page,|to the guest,|to the *buyer*', 'Выводим бренды|на страницу,|к гостю,|к *байеру*'],
   trio: ['Six brands a season', 'Шесть брендов в сезон'],
   tasteTile: ['Each picture, guest list and sentence passes one filter.', 'Каждый кадр, список гостей и фраза проходят через один фильтр.']
 });
 
 export const alts = {
+  'f-chair': ['The founder in an armchair by the window'],
+  'f-mirror': ['The founder reflected in a round mirror'],
+  'f-wall': ['The founder in front of floral wallpaper'],
+  'cover-model': ['A model in a white jacket and a necklace by Kosa'],
+  'kosa-portrait': ['A model in a necklace and earrings by Kosa'],
+  'dym-bottle': ['The Dym bottle in the hands of a model'],
+  'dym-glass': ['Pearls in a glass, served at the Dym dinner'],
   'cover-silk': ['The silk of the table and the dress', 'Шелк для стола и платья'],
   'film-loom': ['Tweed on the loom', 'Твид на ткацком станке'],
   'film-polish': ['A bracelet is polished by hand', 'Браслет полируют вручную'],

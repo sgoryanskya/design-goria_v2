@@ -20,7 +20,7 @@ function makeSilk(cv){
   if(!gl){document.documentElement.classList.add('no-gl');return off}
   const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const fs=`precision highp float;
-  uniform vec2 r;uniform float t;uniform vec2 m;
+  uniform vec2 r;uniform float t;uniform vec2 m;uniform float k;
   float H(vec2 p){
     vec2 d1=normalize(vec2(1.,.62)),d2=normalize(vec2(.75,-.45));
     float w=.55*sin(p.y*.9+t*.10)+.35*sin(p.x*.7-t*.08);
@@ -44,13 +44,13 @@ function makeSilk(cv){
     float diff=max(dot(n,L),0.);
     float sheen=pow(nh,12.)*.20+pow(nh,55.)*.42+pow(nh,220.)*.28;
     float fres=pow(1.-max(n.z,0.),2.);
-    vec3 base=vec3(.040,.036,.036);
-    vec3 hl=vec3(.88,.84,.80);
+    vec3 base=mix(vec3(.040,.036,.036),vec3(.42,.075,.135),k);
+    vec3 hl=mix(vec3(.88,.84,.80),vec3(.46,.15,.19),k);
     vec3 col=base*(.35+diff*.9)+hl*sheen;
     col+=vec3(.26,.05,.10)*fres*.32*(1.-diff);   /* cherry in the deep folds */
-    col+=vec3(.36,.48,.62)*pow(nh,30.)*.10;      /* cool blue sheen */
+    col+=vec3(.36,.48,.62)*pow(nh,30.)*.10*(1.-k);      /* cool blue sheen */
     float v=smoothstep(1.35,.15,length(uv*vec2(.75,1.05)));
-    col*=mix(.35,1.,v);
+    col*=mix(mix(.35,.5,k),1.,v);
     col+=(hash(gl_FragCoord.xy+fract(t)*91.)-.5)*.022;
     gl_FragColor=vec4(max(col,0.),1.);
   }`;
@@ -61,6 +61,7 @@ function makeSilk(cv){
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
   const uR=gl.getUniformLocation(pr,'r'),uT=gl.getUniformLocation(pr,'t'),uM=gl.getUniformLocation(pr,'m');
+  gl.uniform1f(gl.getUniformLocation(pr,'k'),+(cv.dataset.tone||0));
   let raf=0,run=false,t0=performance.now(),mx=0,my=0,tx=0,ty=0;
   const size=()=>{const d=Math.min(devicePixelRatio||1,1.5)*(innerWidth<720?.75:1);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d);gl.viewport(0,0,cv.width,cv.height)};
   size();addEventListener('resize',size);
@@ -79,54 +80,51 @@ $$('canvas.silk').forEach(c => {
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' });
 $$('.rv,.lines').forEach(e => io.observe(e));
 
-/* ---------- the season, drawn stroke by stroke ---------- */
+/* ---------- the season: strokes are drawn as a card appears, the strip moves sideways ---------- */
 const sk = $('.sk');
-let sketch = null;
+let strip = null;
 if (sk && !reduce) {
-  const items = $$('li', sk);
   const load = new IntersectionObserver(async ([e]) => {
     if (!e.isIntersecting) return;
     load.disconnect();
     let pen;
     try { pen = await (await fetch(document.body.dataset.root + 'assets/js/pen.json')).json() } catch (err) { return }
-    const pens = items.map(li => {
-      const c = $('canvas', li), d = pen[c.dataset.pen], total = d.s.reduce((n, s) => n + s.length / 2, 0);
-      return { li, c, d, total, last: -1 };
-    });
-    const draw = (o, f) => {
-      const k = Math.min(devicePixelRatio || 1, 2), h = o.c.clientHeight, w = o.c.clientWidth;
-      if (o.c.width !== Math.round(w * k)) { o.c.width = Math.round(w * k); o.c.height = Math.round(h * k); o.last = -1 }
-      let left = Math.round(o.total * f);
-      if (left === o.last) return; o.last = left;
-      const g = o.c.getContext('2d'), z = o.c.height / o.d.h;
-      g.clearRect(0, 0, o.c.width, o.c.height);
+    sk.classList.add('pen');
+    const draw = (li, c, d) => {
+      const k = Math.min(devicePixelRatio || 1, 2), z = c.clientHeight * k / d.h, g = c.getContext('2d');
+      c.width = Math.round(c.clientWidth * k); c.height = Math.round(c.clientHeight * k);
       g.lineWidth = 1.3 * z; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#22344D';
-      g.beginPath();
-      for (const s of o.d.s) {
-        if (left <= 0) break;
-        g.moveTo(s[0] * z, s[1] * z);
-        for (let i = 2; i < s.length && --left > 0; i += 2) g.lineTo(s[i] * z, s[i + 1] * z);
-        left--;
-      }
-      g.stroke();
+      const total = d.s.length, t0 = performance.now(); let n = 0;
+      const step = now => {
+        const to = Math.ceil(total * clamp((now - t0) / 1500));
+        g.beginPath();
+        for (; n < to; n++) { const s = d.s[n]; g.moveTo(s[0] * z, s[1] * z); for (let i = 2; i < s.length; i += 2) g.lineTo(s[i] * z, s[i + 1] * z) }
+        g.stroke();
+        n < total ? requestAnimationFrame(step) : li.classList.add('full');
+      };
+      requestAnimationFrame(step);
     };
-    sk.classList.add('live');
-    sketch = () => {
-      const r = sk.getBoundingClientRect();
-      if (r.top > innerHeight || r.bottom < 0) return;
-      const p = clamp(-r.top / (r.height - innerHeight)) * pens.length, n = Math.min(pens.length - 1, Math.floor(p));
-      pens.forEach((o, i) => {
-        o.li.classList.toggle('on', i === n);
-        if (i === n) { const f = clamp((p - i) / .62 + .06); draw(o, f); o.li.classList.toggle('full', f >= 1) }
-      });
-    };
-    tick();
-  }, { rootMargin: '150% 0px' });
+    const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); const c = $('canvas', e.target); draw(e.target, c, pen[c.dataset.pen]) } }), { threshold: .3 });
+    $$('li', sk).forEach(li => seen.observe(li));
+  }, { rootMargin: '80% 0px' });
   load.observe(sk);
+
+  const track = $('.sk__track', sk), wide = matchMedia('(min-width:1000px) and (min-height:560px)');
+  let shift = 0;
+  const fit = () => {
+    sk.classList.toggle('pin', wide.matches);
+    if (!wide.matches) { strip = null; sk.style.height = ''; track.style.transform = ''; return }
+    track.scrollLeft = 0;
+    shift = Math.max(0, track.scrollWidth - innerWidth);
+    sk.style.height = innerHeight + shift * .8 + 'px';
+    strip = () => { const r = sk.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) track.style.transform = `translate3d(${-shift * clamp(-r.top / (r.height - innerHeight))}px,0,0)` };
+    strip();
+  };
+  fit(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit);
 }
 
 /* ---------- scroll: progress of blocks, header theme ---------- */
-const hd = $('#hd'), prog = reduce ? [] : $$('[data-p]'), themed = $$('main [data-theme], .ft');
+const cover = reduce ? null : $('.cover'), hd = $('#hd'), prog = reduce ? [] : $$('[data-p]'), themed = $$('main [data-theme], .ft');
 let lastY = scrollY, queued = false, quiet = 0;
 /* a jump to an anchor keeps the header in place */
 const hold = () => { quiet = performance.now() + 1200 };
@@ -139,7 +137,8 @@ function tick() {
     const r = e.getBoundingClientRect();
     if (r.top < vh * 1.2 && r.bottom > -vh * .2) e.style.setProperty('--p', clamp((vh - r.top) / (vh + r.height) * 1.25).toFixed(4));
   }
-  if (sketch) sketch();
+  if (cover && y < vh * 1.5) cover.style.setProperty('--s', clamp(y / vh).toFixed(4));
+  if (strip) strip();
   let theme = hd.dataset.theme;
   for (const e of themed) { const r = e.getBoundingClientRect(); if (r.top <= 38 && r.bottom > 38) theme = e.dataset.theme }
   if (!html.classList.contains('menu-on')) hd.dataset.theme = theme;
@@ -164,30 +163,45 @@ menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false) 
 addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); mb.focus() } });
 matchMedia('(min-width:1101px)').addEventListener('change', e => { if (e.matches && !menu.hidden) setMenu(false) });
 
-/* ---------- film ---------- */
-const film = $('#film');
+/* ---------- film: vertical cut on tall screens, live previews ---------- */
+const film = $('#film'), media = n => document.body.dataset.root + 'assets/video/' + n + '.mp4', tall = matchMedia('(max-aspect-ratio:4/5)');
+$$('video[data-loop]').forEach(v => {
+  const small = v.closest('.filmcard');
+  v.poster = document.body.dataset.root + 'assets/img/film-poster' + (tall.matches ? '-v' : '') + '.webp';
+  if (reduce) return;
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { if (!v.src) v.src = media(small || tall.matches ? 'loop-v' : 'loop'); v.play().catch(() => {}) } else v.pause();
+  }).observe(v);
+});
 if (film) {
-  const v = $('video', film), s = $('.film__s', film);
-  $('#filmOpen').addEventListener('click', () => { film.showModal(); v.currentTime = 0; v.play().catch(() => {}) });
+  const v = $('video', film), s = $('.film__s', film), bar = $('i', film);
+  const label = () => { s.textContent = v.muted ? s.dataset.on : s.dataset.off };
+  const open = () => {
+    const src = media(tall.matches ? 'goria-film-v' : 'goria-film');
+    film.classList.toggle('tall', tall.matches);
+    if (v.getAttribute('src') !== src) v.setAttribute('src', src);
+    document.body.style.overflow = 'hidden';
+    film.showModal(); v.currentTime = 0; v.muted = false; label();
+    v.play().catch(() => { v.muted = true; label(); v.play().catch(() => {}) });
+  };
+  $$('[data-film]').forEach(b => b.addEventListener('click', open));
   $('.film__x', film).addEventListener('click', () => film.close());
-  film.addEventListener('close', () => v.pause());
+  film.addEventListener('close', () => { v.pause(); document.body.style.overflow = '' });
   v.addEventListener('ended', () => film.close());
-  s.addEventListener('click', () => { v.muted = !v.muted; s.textContent = v.muted ? s.dataset.on : s.dataset.off });
+  v.addEventListener('timeupdate', () => { bar.style.transform = `scaleX(${v.currentTime / (v.duration || 1)})` });
+  s.addEventListener('click', () => { v.muted = !v.muted; label() });
 }
 
-/* ---------- services: photograph beside the pointer ---------- */
-const peek = $('.svc__peek');
-if (peek && matchMedia('(hover:hover)').matches) {
-  const im = $('img', peek); let x = 0, y = 0, tx = 0, ty = 0, on = false, raf = 0;
-  const move = () => { x = lerp(x, tx, reduce ? 1 : .14); y = lerp(y, ty, reduce ? 1 : .14); peek.style.transform = `translate(${x}px,${y}px)`; raf = on || Math.abs(x - tx) > .5 ? requestAnimationFrame(move) : 0 };
-  const list = $('.svc ul');
-  list.addEventListener('pointermove', e => {
-    tx = Math.min(e.clientX + 28, innerWidth - peek.offsetWidth - 16); ty = clamp(e.clientY - peek.offsetHeight / 2, 16, innerHeight - peek.offsetHeight - 16);
-    const a = e.target.closest('a'); if (a && im.getAttribute('src') !== a.dataset.img) im.src = a.dataset.img;
-    if (!on) { on = true; x = tx; y = ty; peek.classList.add('on'); if (!raf) move() }
-  });
-  const off = () => { on = false; peek.classList.remove('on') };
-  list.addEventListener('pointerleave', off); addEventListener('scroll', off, { passive: true });
+/* ---------- services: the photograph follows the line you point at, or changes by itself on a phone ---------- */
+const pics = $$('.svc__p img');
+if (pics.length) {
+  let cur = 0;
+  const show = n => { if (n !== cur) { pics[cur].classList.remove('on'); pics[cur = n].classList.add('on') } };
+  $$('.svc li a').forEach((a, i) => { a.addEventListener('pointerenter', () => show(i)); a.addEventListener('focus', () => show(i)) });
+  if (matchMedia('(hover:none)').matches && !reduce) {
+    let id = 0;
+    new IntersectionObserver(([e]) => { clearInterval(id); if (e.isIntersecting) id = setInterval(() => show((cur + 1) % pics.length), 2200) }).observe($('.svc__p'));
+  }
 }
 
 /* ---------- cases: filter ---------- */
