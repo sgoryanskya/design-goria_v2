@@ -160,7 +160,7 @@ export const services = [
     short: ['The right people in your pieces on the right evenings.', 'Нужные люди в ваших вещах в нужный вечер.'],
     what: ['We work with stylists, dress guests for premieres and plan gifting by name, not by list.', 'Работаем со стилистами, одеваем гостей для премьер и готовим каждый подарок поименно.'],
     get: ['Appearances agreed in advance, photographs with usage rights and a calendar of the season.', 'Согласованные выходы, фотографии с правами на публикацию и календарь сезона.'] },
-  { id: 'events', name: ['Events', 'События'], img: 'p-martini', case: 'dym',
+  { id: 'events', name: ['Events', 'События'], img: 'dym-dinner', case: 'dym',
     short: ['Shows, presentations and private dinners.', 'Показы, презентации и закрытые ужины.'],
     what: ['We choose the place, write the guest list and stay until the last guest leaves.', 'Выбираем место, составляем список гостей и остаемся до последнего из них.'],
     get: ['An evening editors write about, with a photographer and a follow-up for every guest.', 'Вечер, о котором пишут редакторы, съемка и письмо каждому гостю после него.'] },
@@ -201,7 +201,7 @@ export const cases = [
     nums: [['38', ['publications', 'публикаций']], ['+65%', ['sales over the season', 'к продажам за сезон']], ['2.4M', ['readers reached', 'охват читателей']]],
     quote: ['We saw our bags in a magazine shoot for the first time. A month later buyers were writing to us.', 'Мы впервые увидели свои сумки в журнальной съемке. Через месяц нам писали байеры.'],
     author: ['Maria Orlova, founder of Versta', 'Мария Орлова, основательница Versta'],
-    page: 'studio', gallery: ['table', 'founder-desk'] },
+    page: 'studio', gallery: ['table', 'versta-bag'] },
   { id: 'kosa', name: 'Kosa', cover: 'vogue-kosa', wide: 'kosa-portrait', tags: ['media', 'celebrity', 'showroom'],
     kind: ['Handmade jewellery', 'Украшения ручной работы'], season: ['Spring 2026', 'Весна 2026'],
     line: ['Nineteen evenings, one pair of earrings.', 'Девятнадцать вечеров, одна пара серег.'],
@@ -216,7 +216,7 @@ export const cases = [
     quote: ['We did not make more pieces. We started making the ones people asked for by name.', 'Мы не стали делать больше. Мы стали делать то, что спрашивают по имени.'],
     author: ['Ilya Kosarev, jeweller, Kosa', 'Илья Косарев, ювелир, Kosa'],
     page: 'p-hands', gallery: ['film-pearl', 'kosa-still'] },
-  { id: 'dym', name: 'Dym', cover: 'vogue-dym', wide: 'p-martini', tags: ['launch', 'events'],
+  { id: 'dym', name: 'Dym', cover: 'vogue-dym', wide: 'dym-dinner', tags: ['launch', 'events'],
     kind: ['Niche fragrance', 'Нишевая парфюмерия'], season: ['Spring 2026', 'Весна 2026'],
     line: ['A dinner for 120 guests instead of a press release.', 'Ужин на 120 гостей вместо пресс-релиза.'],
     task: ['A scent cannot be sent in an email. The brand was launching its first fragrance and had no shop where people could try it.',
@@ -229,8 +229,8 @@ export const cases = [
     nums: [['31', ['publications after one evening', 'публикация после одного вечера']], ['120', ['guests', 'гостей']], ['9', ['shops asked for the fragrance', 'магазинов запросили аромат']]],
     quote: ['By dessert nobody was asking what the brand was called.', 'К десерту никто уже не спрашивал, как называется бренд.'],
     author: ['Lev Dymov, perfumer, Dym', 'Лев Дымов, парфюмер, Dym'],
-    page: 'dym-bottle', gallery: ['cover-silk', 'dym-glass'] },
-  { id: 'sama', name: 'Sama', cover: 'vogue-sama', wide: 'p-jackets', tags: ['media', 'showroom', 'collaborations'],
+    page: 'dym-still', gallery: ['p-martini', 'dym-bottle'] },
+  { id: 'sama', name: 'Sama', cover: 'vogue-sama', wide: 'sama-stairs', wideTone: 'light', tags: ['media', 'showroom', 'collaborations'],
     kind: ['A blogger’s clothing label', 'Бренд одежды блогера'], season: ['Autumn 2026', 'Осень 2026'],
     line: ['A blogger’s label that buyers now take seriously.', 'Бренд блогера, который байеры воспринимают всерьез.'],
     task: ['The founder had a large audience, and that was the problem: the press wrote about her, not about the clothes.',
@@ -243,7 +243,7 @@ export const cases = [
     nums: [['24', ['publications', 'публикации']], ['14', ['days to sell out the capsule', 'дней до полной продажи капсулы']], ['6', ['shops took the collection', 'магазинов взяли коллекцию']]],
     quote: ['For the first time I was asked about the fabric and not about my followers.', 'Меня впервые спросили про ткань, а не про подписчиков.'],
     author: ['Alisa Sam, founder of Sama', 'Алиса Сам, основательница Sama'],
-    page: 'p-atelier', gallery: ['film-loom', 'film-back'] }
+    page: 'sama-seam', gallery: ['film-loom', 'film-back'] }
 ];
 
 export const press = {
@@ -333,6 +333,11 @@ export const alts = {
   'f-wall': ['The founder in front of floral wallpaper'],
   'cover-model': ['A model in a white jacket and a necklace by Kosa'],
   'kosa-portrait': ['A model in a necklace and earrings by Kosa'],
+  'versta-bag': ['A cherry Versta bag in evening light'],
+  'dym-still': ['The Dym bottle on the table after the dinner'],
+  'dym-dinner': ['The Dym dinner table by candlelight'],
+  'sama-stairs': ['A black Sama coat on the stairs'],
+  'sama-seam': ['An unfinished Sama coat with a cherry lining'],
   'dym-bottle': ['The Dym bottle in the hands of a model'],
   'dym-glass': ['Pearls in a glass, served at the Dym dinner'],
   'cover-silk': ['The silk of the table and the dress', 'Шелк для стола и платья'],

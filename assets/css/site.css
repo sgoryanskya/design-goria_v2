@@ -396,6 +396,7 @@ a.tile:hover>img{transform:scale(1.04)}
 .ph--404{min-height:100vh;align-content:center;justify-items:start}.ph--404 .lead{margin:0}
 .wide{height:100vh;height:100svh;overflow:hidden}
 .wide img{width:100%;height:112%;object-fit:cover;transform:translateY(calc(var(--p,.5)*-10%))}
+img[src*="sama-stairs"]{object-position:76% 50%}
 .split{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(40px,5vw,90px) var(--gap);padding:var(--sec) var(--pad)}
 .split>div{grid-column:1/8}.split>.body{grid-column:8/13;align-self:end}
 .split figure{grid-column:5/13;margin-right:calc(var(--pad)*-1)}

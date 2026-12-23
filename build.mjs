@@ -126,7 +126,7 @@ const make = L => {
 
 <section class="intro" data-theme="light">
   <h2 class="h1 intro__t">${lines(t(C.home.big))}</h2>
-  <div class="trio" data-p><figure>${img('p-hands', '34vw')}</figure><figure>${img('p-seated', '45vw')}</figure><figure>${img('p-atelier', '34vw')}</figure></div>
+  <div class="trio" data-p><figure>${img('versta-bag', '34vw')}</figure><figure>${img('dym-still', '45vw')}</figure><figure>${img('sama-seam', '34vw')}</figure></div>
 </section>
 
 <section class="scenes" id="cases" aria-label="${t(C.nav[2][1])}">
@@ -184,7 +184,7 @@ ${briefSection}`, { title: t(P.title), desc: t(P.desc), active: 'cases' });
     out[`case-${c.id}.html`] = page(L, `case-${c.id}.html`, `
 <section class="ch k${i + 1}" data-theme="${tone}"><div class="ch__t"><h1>${c.name}</h1><p class="lead">${t(c.line)}</p><dl><div><dt>${t(c.kind)}</dt><dd>${t(c.season)}</dd></div><div><dt>${t(C.nav[1][1])}</dt><dd>${c.tags.map(x => `<a href="services.html#${x}">${t(sv(x).name)}</a>`).join('')}</dd></div></dl></div><figure>${img(c.cover, '(max-width:760px) 100vw, 44vw', { eager: 1 })}</figure></section>
 <section class="work" data-theme="light"><div><h2>${t(C.ui.task)}</h2><p class="body rv">${t(c.task)}</p></div><div><h2>${t(C.ui.solution)}</h2><ol>${c.steps.map(s => `<li class="rv">${t(s)}</li>`).join('')}</ol></div></section>
-<section class="wide" data-theme="dark" data-p>${img(c.wide, '100vw')}</section>
+<section class="wide" data-theme="${c.wideTone || 'dark'}" data-p>${img(c.wide, '100vw')}</section>
 <section class="mag" data-theme="dark" aria-labelledby="res"><div class="mag__b" data-p><article class="mag__l"><header><span>${t(c.kind)}</span><span>${t(c.season)}</span></header><h2 id="res">${t(C.ui.result)}</h2><blockquote><p>${['“', '«'][L]}${t(c.quote)}${['”', '»'][L]}</p><footer>${t(c.author)}</footer></blockquote><dl>${c.nums.map(([a, b]) => `<div><dt>${a}</dt><dd>${t(b)}</dd></div>`).join('')}</dl></article><figure class="mag__r">${img(c.page, '(max-width:760px) 100vw, 45vw')}</figure></div></section>
 <section class="gal" data-theme="light">${c.gallery.map((g, k) => `<figure class="rv">${img(g, '(max-width:760px) 88vw, 46vw')}<figcaption>${t(C.alts[g])}</figcaption></figure>`).join('')}</section>
 <a class="next" href="case-${n.id}.html" data-theme="dark">${img(n.wide, '100vw', { alt: '' })}<span>${t(C.ui.nextCase)}</span><b>${n.name}</b></a>`,
