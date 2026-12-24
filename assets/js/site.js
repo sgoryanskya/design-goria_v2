@@ -13,68 +13,101 @@ if (html.classList.contains('ld')) {
   setTimeout(() => html.classList.remove('ld', 'ld-out'), 2800);
 }
 
-/* ---------- silk (WebGL), runs only while visible ---------- */
-function makeSilk(cv){
-  const gl=cv.getContext('webgl',{antialias:false,alpha:false});
-  const off={start(){},stop(){}};
-  if(!gl){document.documentElement.classList.add('no-gl');return off}
-  const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  const fs=`precision highp float;
-  uniform vec2 r;uniform float t;uniform vec2 m;uniform float k;
-  float H(vec2 p){
-    vec2 d1=normalize(vec2(1.,.62)),d2=normalize(vec2(.75,-.45));
-    float w=.55*sin(p.y*.9+t*.10)+.35*sin(p.x*.7-t*.08);
-    float a=dot(p,d1)+w;
-    float s=.70*sin(a*2.05+t*.17);
-    s+=.32*sin(a*3.8-t*.12+1.1*sin(dot(p,d2)*1.3+t*.09));
-    s+=.09*sin(dot(p,d2)*2.3+a*.6+t*.14);
-    return s;
-  }
+/* ---------- cover: the wind moves the cloth, the wordmark stands behind it (WebGL) ---------- */
+const pinned = $('.cover__pin');
+if (pinned && !reduce) {
+  const cv = $('.wind', pinned), pic = $('.cover__i', pinned), mark = $('.cover__mark .gw', pinned), gl = cv.getContext('webgl', { antialias: false, alpha: false });
+  const fs = `precision highp float;
+  uniform sampler2D img,msk,logo;uniform vec4 fit;uniform vec2 r,m;uniform float t,ax,gust;
   float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+  float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
   void main(){
-    vec2 uv=(gl_FragCoord.xy-.5*r)/r.y;
-    vec2 p=uv*2.1+vec2(0.,.15);
-    float e=.004;
-    float dx=(H(p+vec2(e,0.))-H(p-vec2(e,0.)))/(2.*e);
-    float dy=(H(p+vec2(0.,e))-H(p-vec2(0.,e)))/(2.*e);
-    vec3 n=normalize(vec3(-dx*.72,-dy*.72,1.));
-    vec3 L=normalize(vec3(-.35+m.x*.5,.55+m.y*.35,.9));
-    vec3 Hh=normalize(L+vec3(0.,0.,1.));
-    float nh=max(dot(n,Hh),0.);
-    float diff=max(dot(n,L),0.);
-    float sheen=pow(nh,12.)*.20+pow(nh,55.)*.42+pow(nh,220.)*.28;
-    float fres=pow(1.-max(n.z,0.),2.);
-    vec3 base=mix(vec3(.040,.036,.036),vec3(.42,.075,.135),k);
-    vec3 hl=mix(vec3(.88,.84,.80),vec3(.46,.15,.19),k);
-    vec3 col=base*(.35+diff*.9)+hl*sheen;
-    col+=vec3(.26,.05,.10)*fres*.32*(1.-diff);   /* cherry in the deep folds */
-    col+=vec3(.36,.48,.62)*pow(nh,30.)*.10*(1.-k);      /* cool blue sheen */
-    float v=smoothstep(1.35,.15,length(uv*vec2(.75,1.05)));
-    col*=mix(mix(.35,.5,k),1.,v);
-    col+=(hash(gl_FragCoord.xy+fract(t)*91.)-.5)*.022;
-    gl_FragColor=vec4(max(col,0.),1.);
+    vec2 uv=vec2(gl_FragCoord.x,r.y-gl_FragCoord.y)/r;
+    vec2 q=fit.xy+uv*fit.zw+m*.006;
+    float a=mix(q.x,q.y,ax),g=texture2D(msk,q).g;
+    float p1=a*13.+t*1.7,p2=a*29.+t*2.9+1.3;
+    float power=(.75+.25*sin(t*.43)+gust);
+    float d=g*power*(sin(p1)*.017+sin(p2)*.0055*g);
+    vec2 q2=q+mix(vec2(sin(p2)*.002*g,d),vec2(d*1.5,sin(p2)*.002*g),ax);
+    vec3 c=texture2D(img,q2).rgb;vec3 k=texture2D(msk,q2).rgb;
+    float cloth=smoothstep(.12,.42,k.r);
+    c*=1.+cloth*g*power*(cos(p1)*.13+cos(p2)*.06);
+    float f=ns(vec2(q.x*2.6+t*.035,q.y*8.))*.6+ns(vec2(q.x*6.+t*.06,q.y*17.+3.))*.4;
+    c=mix(c,vec3(.795,.815,.845),k.b*(1.-cloth)*smoothstep(.46,.86,f)*.62);
+    c=mix(c,vec3(.078,.07,.067),texture2D(logo,uv).a*(1.-cloth));
+    c+=(hash(gl_FragCoord.xy+floor(t*12.)*7.1)-.5)*.045;
+    gl_FragColor=vec4(c,1.);
   }`;
-  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return s};
-  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
-  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){document.documentElement.classList.add('no-gl');return off}
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  const uR=gl.getUniformLocation(pr,'r'),uT=gl.getUniformLocation(pr,'t'),uM=gl.getUniformLocation(pr,'m');
-  gl.uniform1f(gl.getUniformLocation(pr,'k'),+(cv.dataset.tone||0));
-  let raf=0,run=false,t0=performance.now(),mx=0,my=0,tx=0,ty=0;
-  const size=()=>{const d=Math.min(devicePixelRatio||1,1.5)*(innerWidth<720?.75:1);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d);gl.viewport(0,0,cv.width,cv.height)};
-  size();addEventListener('resize',size);
-  addEventListener('pointermove',e=>{tx=e.clientX/innerWidth-.5;ty=-(e.clientY/innerHeight-.5)},{passive:true});
-  const frame=now=>{mx=lerp(mx,tx,.04);my=lerp(my,ty,.04);
-    gl.uniform2f(uR,cv.width,cv.height);gl.uniform1f(uT,reduce?8.:(now-t0)/1000+8.);gl.uniform2f(uM,mx,my);
-    gl.drawArrays(gl.TRIANGLES,0,3);if(run&&!reduce)raf=requestAnimationFrame(frame)};
-  return {start(){if(run)return;run=true;raf=requestAnimationFrame(frame)},stop(){run=false;cancelAnimationFrame(raf)}};
+  const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); return s };
+  const pr = gl && gl.createProgram();
+  if (pr) { gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr) }
+  if (pr && gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); gl.useProgram(pr); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const U = n => gl.getUniformLocation(pr, n), u = Object.fromEntries(['fit', 'r', 'm', 't', 'ax', 'gust'].map(n => [n, U(n)]));
+    const tex = ['img', 'msk', 'logo'].map((n, i) => {
+      const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(U(n), i);
+      for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return src => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src) };
+    });
+    const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src });
+    const word = new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 240 2041 666" width="2041" height="666">${$('#gw').innerHTML}</svg>`], { type: 'image/svg+xml' });
+    let ink = null, now = '', seen = false, raf = 0, mx = 0, my = 0, tx = 0, ty = 0, gust = 0, last = 0, q = 1, n = 0, sum = 0, was = 0, still = false;
+    const size = () => {
+      const w = cv.clientWidth, h = cv.clientHeight; if (!w || !ink) return;
+      const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (w * h))) * q;
+      cv.width = Math.round(w * d); cv.height = Math.round(h * d); gl.viewport(0, 0, cv.width, cv.height);
+      const c = document.createElement('canvas'), a = mark.getBoundingClientRect(), b = cv.getBoundingClientRect(); c.width = cv.width; c.height = cv.height;
+      c.getContext('2d').drawImage(ink, (a.left - b.left) * d, (a.top - b.top) * d, a.width * d, a.height * d); tex[2](c);
+      const ir = pic.naturalWidth / pic.naturalHeight, r = w / h, [fx, fy] = getComputedStyle(pic).objectPosition.split(' ').map(v => parseFloat(v) / 100);
+      const sw = Math.min(1, r / ir), sh = Math.min(1, ir / r);
+      gl.uniform4f(u.fit, (1 - sw) * fx, (1 - sh) * fy, sw, sh); gl.uniform2f(u.r, cv.width, cv.height); gl.uniform1f(u.ax, ir < 1 ? 1 : 0);
+      if (still) gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const frame = ms => {
+      mx = lerp(mx, tx, .04); my = lerp(my, ty, .04); gust *= .985;
+      gl.uniform1f(u.t, ms / 1000 + 4); gl.uniform2f(u.m, mx, my); gl.uniform1f(u.gust, gust);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      /* a slow machine gets a slightly smaller canvas, a very slow one gets one sharp still frame */
+      if (ink && was && ms - was < 1000) { sum += ms - was; if (++n === 16) { const avg = sum / n; n = sum = 0; if (avg > 30) { if (q === 1) { q = .8; size() } else { q = 1; still = true; size() } } } }
+      was = still ? 0 : ms;
+      if (seen && !still) raf = requestAnimationFrame(frame);
+    };
+    const start = async () => {
+      if (!pic.complete || !pic.naturalWidth || now === pic.currentSrc) return;
+      now = pic.currentSrc;
+      try { const k = await load(now.replace('.webp', '-mask.webp')); if (!ink) ink = await load(URL.createObjectURL(word)); tex[0](pic); tex[1](k) } catch (e) { return }
+      size(); frame(0); pinned.classList.add('on');
+    };
+    pic.addEventListener('load', start); start(); addEventListener('resize', size);
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; cancelAnimationFrame(raf); was = 0; if (seen && !still) raf = requestAnimationFrame(frame) }).observe(cv);
+    addEventListener('pointermove', e => { const x = e.clientX / innerWidth - .5; gust = Math.min(.9, gust + Math.abs(x - last) * .9); last = x; tx = x; ty = e.clientY / innerHeight - .5 }, { passive: true });
+  }
 }
-$$('canvas.silk').forEach(c => {
-  const silk = makeSilk(c);
-  new IntersectionObserver(([e]) => e.isIntersecting ? silk.start() : silk.stop()).observe(c);
-});
+
+/* ---------- the editor's desk: prints can be moved by hand ---------- */
+const desk = $('.desk');
+if (desk) {
+  let z = 10;
+  $$('.prints li', desk).forEach(li => {
+    let x = 0, y = 0, vx = 0, vy = 0, on = false, px = 0, py = 0, raf = 0;
+    const put = () => { li.style.translate = `${x}px ${y}px` };
+    const slide = () => { vx *= .93; vy *= .93; x += vx; y += vy; bound(); put(); if (Math.hypot(vx, vy) > .2) raf = requestAnimationFrame(slide) };
+    const bound = () => { const lx = li.offsetLeft, ly = li.offsetTop, w = li.offsetWidth, h = li.offsetHeight; x = clamp(x, -lx - w * .3, desk.clientWidth - lx - w * .7); y = clamp(y, -ly - h * .2, desk.clientHeight - ly - h * .8) };
+    li.addEventListener('pointerdown', e => { if (e.button) return; on = true; cancelAnimationFrame(raf); px = e.clientX; py = e.clientY; vx = vy = 0; li.style.zIndex = ++z; li.setPointerCapture(e.pointerId); li.classList.add('held') });
+    li.addEventListener('pointermove', e => { if (!on) return; vx = e.clientX - px; vy = e.clientY - py; px = e.clientX; py = e.clientY; x += vx; y += vy; bound(); put() });
+    const drop = () => { if (!on) return; on = false; vx = clamp(vx, -26, 26); vy = clamp(vy, -26, 26); li.classList.remove('held'); if (!reduce) raf = requestAnimationFrame(slide) };
+    li.addEventListener('pointerup', drop); li.addEventListener('pointercancel', drop);
+  });
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { desk.classList.add('laid'); o.disconnect() } }, { threshold: .12 }).observe(desk);
+}
+
+/* ---------- a case opens from its own photograph (view transition) ---------- */
+$$('.scene a,.grid a,.next').forEach(a => a.addEventListener('click', () => {
+  $$('.ch figure img').forEach(i => { i.style.viewTransitionName = 'none' });
+  const i = $('img', a); if (i) i.style.viewTransitionName = 'case';
+}));
 
 /* ---------- reveal ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' });
@@ -192,15 +225,25 @@ if (film) {
   s.addEventListener('click', () => { v.muted = !v.muted; label() });
 }
 
-/* ---------- services: the photograph follows the line you point at, or changes by itself on a phone ---------- */
+/* ---------- services: the photograph travels to the line you point at, or changes by itself on a phone ---------- */
 const pics = $$('.svc__p img');
 if (pics.length) {
   let cur = 0;
+  const box = $('.svc__p'), free = matchMedia('(min-width:1101px)');
   const show = n => { if (n !== cur) { pics[cur].classList.remove('on'); pics[cur = n].classList.add('on') } };
-  $$('.svc li a').forEach((a, i) => { a.addEventListener('pointerenter', () => show(i)); a.addEventListener('focus', () => show(i)) });
+  let ax = 0, ay = 0, bx = 0, by = 0, run = 0;
+  const go = () => { ax = lerp(ax, bx, reduce ? 1 : .11); ay = lerp(ay, by, reduce ? 1 : .11); box.style.translate = `${ax.toFixed(1)}px ${ay.toFixed(1)}px`; run = Math.abs(ax - bx) + Math.abs(ay - by) > .4 ? requestAnimationFrame(go) : 0 };
+  const to = (li, cx) => {
+    if (!free.matches) return;
+    const u = li.parentNode.getBoundingClientRect(), l = li.getBoundingClientRect(), b = box.getBoundingClientRect(), base = b.top - ay;
+    by = clamp(l.top + l.height / 2 - b.height / 2, u.top, u.bottom - b.height) - base; bx = cx == null ? 0 : (cx / innerWidth - .5) * 60;
+    if (!run) run = requestAnimationFrame(go);
+  };
+  $$('.svc li').forEach((li, i) => { li.addEventListener('pointerenter', e => { show(i); to(li, e.clientX) }); li.addEventListener('pointermove', e => to(li, e.clientX)); $('a', li).addEventListener('focus', () => { show(i); to(li) }) });
+  free.addEventListener('change', () => { if (!free.matches) box.style.translate = '' });
   if (matchMedia('(hover:none)').matches && !reduce) {
     let id = 0;
-    new IntersectionObserver(([e]) => { clearInterval(id); if (e.isIntersecting) id = setInterval(() => show((cur + 1) % pics.length), 2200) }).observe($('.svc__p'));
+    new IntersectionObserver(([e]) => { clearInterval(id); if (e.isIntersecting) id = setInterval(() => show((cur + 1) % pics.length), 2200) }).observe(box);
   }
 }
 
